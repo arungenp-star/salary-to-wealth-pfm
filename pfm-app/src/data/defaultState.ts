@@ -4,8 +4,10 @@ import type {
   EmergencyFundConfig,
   ExpenseItem,
   FinancialYear,
+  IdCardProfile,
   IncomeItem,
   InvestmentItem,
+  LinkedAccount,
   LoanItem,
   NpsConfig,
   UserProfile,
@@ -25,6 +27,8 @@ export interface AppState {
   emergencyFund: EmergencyFundConfig;
   financialYear: FinancialYear;
   otherCommitments: number;
+  linkedAccounts: LinkedAccount[];
+  idCard: IdCardProfile;
 }
 
 export const DEFAULT_APP_STATE: AppState = {
@@ -216,4 +220,38 @@ export const DEFAULT_APP_STATE: AppState = {
   },
   financialYear: 'FY 2025-26',
   otherCommitments: 5000,
+  linkedAccounts: [
+    {
+      id: 'acc-1',
+      institutionName: 'HDFC Bank',
+      accountType: 'Salary Bank Account',
+      maskedNumber: 'XXXX 4821',
+      ifscOrNetwork: 'HDFC0000240',
+      phone: '+91 98765 43210',
+      email: 'aarav.sharma@example.in',
+      phoneVerified: true,
+      emailVerified: true,
+      lastSyncedAt: '2026-12-26 09:30',
+      status: 'Verified',
+    },
+    {
+      id: 'acc-2',
+      institutionName: 'ICICI Amazon Pay Card',
+      accountType: 'Credit Card',
+      maskedNumber: 'XXXX 9014',
+      ifscOrNetwork: 'VISA',
+      phone: '+91 98765 43210',
+      email: 'aarav.sharma@example.in',
+      phoneVerified: true,
+      emailVerified: true,
+      lastSyncedAt: '2026-12-26 09:30',
+      status: 'Verified',
+    },
+  ],
+  idCard: {
+    idType: 'PAN',
+    idNumber: 'ABCDE1234F',
+    verified: true,
+    lastExtractedAt: '2026-12-26 09:15',
+  },
 };

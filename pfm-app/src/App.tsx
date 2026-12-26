@@ -5,6 +5,7 @@ import {
   FileText,
   Landmark,
   LayoutDashboard,
+  Link2,
   PieChart,
   Receipt,
   Settings,
@@ -23,6 +24,7 @@ import { WealthSimulatorView } from './views/WealthSimulatorView';
 import { TaxPlannerView } from './views/TaxPlannerView';
 import { RetirementEmergencyView } from './views/RetirementEmergencyView';
 import { ReportsSettingsView } from './views/ReportsSettingsView';
+import { DataConnectionsView } from './views/DataConnectionsView';
 
 const STORAGE_KEY = 'pfm_salary_to_wealth_v1';
 
@@ -36,10 +38,12 @@ type NavTab =
   | 'simulator'
   | 'tax'
   | 'retirement'
+  | 'connections'
   | 'settings';
 
 const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'dashboard', label: 'Home Dashboard', icon: LayoutDashboard },
+  { id: 'connections', label: 'Data & Accounts', icon: Link2 },
   { id: 'income_expenses', label: 'Income & Expenses', icon: Receipt },
   { id: 'budgets', label: 'Budgets', icon: PieChart },
   { id: 'loans', label: 'Loans & EMIs', icon: CreditCard },
@@ -188,6 +192,68 @@ export function App() {
               onUpdateEmergency={(patch) =>
                 setState((s) => ({ ...s, emergencyFund: { ...s.emergencyFund, ...patch } }))
               }
+            />
+          )}
+          {activeTab === 'connections' && (
+            <DataConnectionsView
+              state={state}
+              onUpdateProfile={(patch) =>
+                setState((s) => ({ ...s, profile: { ...s.profile, ...patch } }))
+              }
+              onUpdateIdCard={(patch) =>
+                setState((s) => ({ ...s, idCard: { ...s.idCard, ...patch } }))
+              }
+              onAddAccount={(acc) =>
+                setState((s) => ({ ...s, linkedAccounts: [...s.linkedAccounts, acc] }))
+              }
+              onDeleteAccount={(id) =>
+                setState((s) => ({
+                  ...s,
+                  linkedAccounts: s.linkedAccounts.filter((a) => a.id !== id),
+                }))
+              }
+              onSyncAccount={(acc) => {
+                const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+                setState((s) => {
+                  const updatedAccounts = s.linkedAccounts.map((a) =>
+                    a.id === acc.id ? { ...a, lastSyncedAt: now } : a
+                  );
+                  if (acc.accountType === 'Credit Card') {
+                    const newExpId = `exp-sync-${acc.id}`;
+                    const exists = s.expenses.some((e) => e.id === newExpId);
+                    return {
+                      ...s,
+                      linkedAccounts: updatedAccounts,
+                      expenses: exists
+                        ? s.expenses
+                        : [
+                            {
+                              id: newExpId,
+                              category: 'Dining and entertainment',
+                              amount: 2250,
+                              date: new Date().toISOString().slice(0, 10),
+                              description: `${acc.institutionName} (${acc.maskedNumber}) Live Sync`,
+                              isRecurring: false,
+                              isEssential: false,
+                            },
+                            ...s.expenses,
+                          ],
+                    };
+                  }
+                  if (acc.accountType === 'Savings Account') {
+                    return {
+                      ...s,
+                      linkedAccounts: updatedAccounts,
+                      emergencyFund: {
+                        ...s.emergencyFund,
+                        currentSavings: s.emergencyFund.currentSavings + 10000,
+                      },
+                    };
+                  }
+                  return { ...s, linkedAccounts: updatedAccounts };
+                });
+                return `Synced ${acc.institutionName} (${acc.accountType})`;
+              }}
             />
           )}
           {activeTab === 'settings' && (

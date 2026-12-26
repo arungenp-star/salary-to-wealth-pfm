@@ -181,3 +181,30 @@ export interface TaxInputs {
   employerNps80CCD2: number;
   otherDeductionsOldRegime: number;
 }
+
+export type LinkedAccountType =
+  | 'Salary Bank Account'
+  | 'Savings Account'
+  | 'Credit Card'
+  | 'Demat / Investment';
+
+export interface LinkedAccount {
+  id: string;
+  institutionName: string;
+  accountType: LinkedAccountType;
+  maskedNumber: string;
+  ifscOrNetwork: string;
+  phone: string;
+  email: string;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  lastSyncedAt: string | null;
+  status: 'Verified' | 'Pending';
+}
+
+export interface IdCardProfile {
+  idType: 'PAN' | 'Aadhaar' | 'Passport' | 'Driving License';
+  idNumber: string;
+  verified: boolean;
+  lastExtractedAt: string | null;
+}
