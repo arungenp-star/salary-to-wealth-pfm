@@ -278,6 +278,12 @@ export const DataConnectionsView: React.FC<{
 
         {otpStep === 'otp' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="alert alert-blue">
+              <div>
+                <strong>Demo Mode (No live SMS/Email gateway connected):</strong> Enter the 6-digit
+                demo codes shown below, or click <strong>Auto-fill</strong> to verify.
+              </div>
+            </div>
             {otpError && <div className="alert alert-rose">{otpError}</div>}
             <div className="grid-2">
               <div style={{ padding: 14, border: '1px solid var(--border)', borderRadius: 10 }}>
@@ -288,7 +294,17 @@ export const DataConnectionsView: React.FC<{
                   {phoneVerified && <span className="badge badge-green">Verified</span>}
                 </div>
                 <div className="card-sub" style={{ marginBottom: 8 }}>
-                  Demo OTP sent to phone: <strong>{expectedPhoneOtp}</strong>
+                  Demo Phone OTP: <strong>{expectedPhoneOtp}</strong>{' '}
+                  {!phoneVerified && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ marginLeft: 6 }}
+                      onClick={() => setPhoneOtpInput(expectedPhoneOtp)}
+                    >
+                      Auto-fill
+                    </button>
+                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
@@ -317,7 +333,17 @@ export const DataConnectionsView: React.FC<{
                   {emailVerified && <span className="badge badge-green">Verified</span>}
                 </div>
                 <div className="card-sub" style={{ marginBottom: 8 }}>
-                  Demo OTP sent to email: <strong>{expectedEmailOtp}</strong>
+                  Demo Email OTP: <strong>{expectedEmailOtp}</strong>{' '}
+                  {!emailVerified && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ marginLeft: 6 }}
+                      onClick={() => setEmailOtpInput(expectedEmailOtp)}
+                    >
+                      Auto-fill
+                    </button>
+                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
