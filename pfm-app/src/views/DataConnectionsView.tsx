@@ -44,6 +44,11 @@ export const DataConnectionsView: React.FC<{
   const [otpStep, setOtpStep] = useState<'form' | 'otp' | 'done'>('form');
   const [expectedPhoneOtp, setExpectedPhoneOtp] = useState('');
   const [expectedEmailOtp, setExpectedEmailOtp] = useState('');
+  const [phoneToken, setPhoneToken] = useState('');
+  const [emailToken, setEmailToken] = useState('');
+  const [smsMode, setSmsMode] = useState<'live' | 'demo'>('demo');
+  const [emailMode, setEmailMode] = useState<'live' | 'demo'>('demo');
+  const [sendingOtp, setSendingOtp] = useState(false);
   const [phoneOtpInput, setPhoneOtpInput] = useState('');
   const [emailOtpInput, setEmailOtpInput] = useState('');
   const [phoneVerified, setPhoneVerified] = useState(false);
@@ -73,37 +78,98 @@ export const DataConnectionsView: React.FC<{
     );
   };
 
-  const startOtpVerification = (e: React.FormEvent) => {
+  const startOtpVerification = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!institutionName.trim() || !last4.trim() || !phone.trim() || !email.trim()) return;
-    const pOtp = String(Math.floor(100000 + Math.random() * 900000));
-    const eOtp = String(Math.floor(100000 + Math.random() * 900000));
-    setExpectedPhoneOtp(pOtp);
-    setExpectedEmailOtp(eOtp);
+    setSendingOtp(true);
+    setOtpError(null);
     setPhoneOtpInput('');
     setEmailOtpInput('');
     setPhoneVerified(false);
     setEmailVerified(false);
-    setOtpError(null);
+
+    try {
+      const resp = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: phone.trim(), email: email.trim() }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        setSmsMode(data.smsMode ?? 'demo');
+        setEmailMode(data.emailMode ?? 'demo');
+        setPhoneToken(data.phoneToken ?? '');
+        setEmailToken(data.emailToken ?? '');
+        setExpectedPhoneOtp(data.demoPhoneOtp ?? '');
+        setExpectedEmailOtp(data.demoEmailOtp ?? '');
+        setOtpStep('otp');
+        setSendingOtp(false);
+        return;
+      }
+    } catch {
+      // Fallback to local demo mode if API is unreachable
+    }
+
+    const pOtp = String(Math.floor(100000 + Math.random() * 900000));
+    const eOtp = String(Math.floor(100000 + Math.random() * 900000));
+    setSmsMode('demo');
+    setEmailMode('demo');
+    setPhoneToken('');
+    setEmailToken('');
+    setExpectedPhoneOtp(pOtp);
+    setExpectedEmailOtp(eOtp);
     setOtpStep('otp');
+    setSendingOtp(false);
   };
 
-  const verifyPhoneOtp = () => {
-    if (phoneOtpInput.trim() === expectedPhoneOtp) {
+  const verifyPhoneOtp = async () => {
+    if (phoneToken) {
+      try {
+        const resp = await fetch('/api/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: phone.trim(), otp: phoneOtpInput, token: phoneToken }),
+        });
+        const data = await resp.json();
+        if (data.verified) {
+          setPhoneVerified(true);
+          setOtpError(null);
+          return;
+        }
+      } catch {
+        // fall through
+      }
+    } else if (phoneOtpInput.trim() === expectedPhoneOtp) {
       setPhoneVerified(true);
       setOtpError(null);
-    } else {
-      setOtpError('Invalid Phone OTP. Please check the 6-digit code.');
+      return;
     }
+    setOtpError('Invalid Phone OTP. Please check the 6-digit code.');
   };
 
-  const verifyEmailOtp = () => {
-    if (emailOtpInput.trim() === expectedEmailOtp) {
+  const verifyEmailOtp = async () => {
+    if (emailToken) {
+      try {
+        const resp = await fetch('/api/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: email.trim(), otp: emailOtpInput, token: emailToken }),
+        });
+        const data = await resp.json();
+        if (data.verified) {
+          setEmailVerified(true);
+          setOtpError(null);
+          return;
+        }
+      } catch {
+        // fall through
+      }
+    } else if (emailOtpInput.trim() === expectedEmailOtp) {
       setEmailVerified(true);
       setOtpError(null);
-    } else {
-      setOtpError('Invalid Email OTP. Please check the 6-digit code.');
+      return;
     }
+    setOtpError('Invalid Email OTP. Please check the 6-digit code.');
   };
 
   const completeAccountLink = () => {
@@ -270,8 +336,8 @@ export const DataConnectionsView: React.FC<{
                 />
               </div>
             </div>
-            <button type="submit" className="btn btn-primary" style={{ marginTop: 14 }}>
-              Send Phone & Email OTPs
+            <button type="submit" className="btn btn-primary" style={{ marginTop: 14 }} disabled={sendingOtp}>
+              {sendingOtp ? 'Sending OTPs...' : 'Send Phone & Email OTPs'}
             </button>
           </form>
         )}
@@ -280,8 +346,8 @@ export const DataConnectionsView: React.FC<{
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="alert alert-blue">
               <div>
-                <strong>Demo Mode (No live SMS/Email gateway connected):</strong> Enter the 6-digit
-                demo codes shown below, or click <strong>Auto-fill</strong> to verify.
+                <strong>OTP Delivery:</strong> SMS ({smsMode === 'live' ? 'Live Twilio SMS sent' : 'Demo Mode'}) ·
+                Email ({emailMode === 'live' ? 'Live Resend Email sent' : 'Demo Mode'}).
               </div>
             </div>
             {otpError && <div className="alert alert-rose">{otpError}</div>}
